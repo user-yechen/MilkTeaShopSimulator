@@ -32,11 +32,9 @@ public class CustomerSpawner : MonoBehaviour
     public float queueSpacing = 1f;
     public Vector3 pickupOffset = new Vector3(0f, 0f, -3f);
 
-    [Header("刷新")]
-    public float spawnIntervalMin = 1f;
-    public float spawnIntervalMax = 20f;
-    public int waveMin = 1;
-    public int waveMax = 5;
+    [Header("刷新（随升级进度动态变化）")]
+    [Tooltip("按商店升级进度 + 时间段动态计算间隔/波次；关掉则用固定 1-20 秒、每波 5 人")]
+    public bool useDynamicDifficulty = true;
     public int maxAlive = 10;
     public int maxQueue = 5;
     [Range(0, 23)] public int firstHour = 9;
@@ -105,16 +103,54 @@ public class CustomerSpawner : MonoBehaviour
         yield return new WaitForSeconds(Random.Range(2f, 6f));   // 开门后缓一下
         while (true)
         {
-            yield return new WaitForSeconds(Random.Range(spawnIntervalMin, spawnIntervalMax));
+            GetSpawnSettings(out float min, out float max, out int waveCap);
+            yield return new WaitForSeconds(Random.Range(min, max));
             if (!CanSpawn) continue;
 
-            int wave = Random.Range(waveMin, waveMax + 1);
+            int cap = Mathf.Min(waveCap, Mathf.Min(maxAlive - alive.Count, maxQueue - waiting.Count));
+            if (cap <= 0) continue;
+
+            int wave = Random.Range(1, cap + 1);
             for (int i = 0; i < wave; i++)
             {
                 if (!CanSpawn) break;
                 SpawnOne();
             }
         }
+    }
+
+    /// <summary>按升级进度 + 时间段算刷新间隔和单波上限</summary>
+    void GetSpawnSettings(out float min, out float max, out int waveCap)
+    {
+        if (!useDynamicDifficulty)
+        {
+            min = 1f; max = 20f; waveCap = 5;
+            return;
+        }
+
+        float p = ShopPriceTable.Progress;   // 0~1
+        if (p < 0.2f)      { min = 15f; max = 20f; waveCap = 1; }
+        else if (p < 0.4f) { min = 10f; max = 15f; waveCap = 3; }
+        else if (p < 0.6f) { min = 5f;  max = 15f; waveCap = 3; }
+        else if (p < 0.8f) { min = 1f;  max = 15f; waveCap = 5; }
+        else               { min = 1f;  max = 10f; waveCap = 5; }
+
+        float k = TimeIntervalMultiplier();
+        min *= k;
+        max *= k;
+    }
+
+    /// <summary>时间段修正：9-10 延长 50%，12-14 缩短 30%，14-15 缩短 10%</summary>
+    static float TimeIntervalMultiplier()
+    {
+        GameClock clock = GameClock.Instance;
+        if (clock == null) return 1f;
+
+        int h = clock.Hour;
+        if (h == 9) return 1.5f;
+        if (h >= 12 && h < 14) return 0.7f;
+        if (h == 14) return 0.9f;
+        return 1f;
     }
 
     void SpawnOne()

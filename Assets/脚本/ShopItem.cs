@@ -31,10 +31,13 @@ public class ShopItem : MonoBehaviour
 
     static readonly List<ShopItem> all = new List<ShopItem>();
 
-    string Name => string.IsNullOrEmpty(displayName) ? itemId : displayName;
+    /// <summary>价格表里的商品信息（价格/名称/图标/介绍）</summary>
+    public ShopPriceTable.Entry Info => ShopPriceTable.GetEntry(itemId, itemLevel, price);
+
+    public string Name => string.IsNullOrEmpty(displayName) ? Info.name : displayName;
 
     /// <summary>实际售价：价格表优先，没有则用 Inspector 里的 price</summary>
-    public int EffectivePrice => ShopPriceTable.GetPrice(itemId, itemLevel, price);
+    public int EffectivePrice => Info.price;
 
     void Awake()
     {
@@ -86,23 +89,18 @@ public class ShopItem : MonoBehaviour
             ShopPurchaseDialog.ShowMessage("已拥有「" + Name + "」");
             return;
         }
-        int wallet = GameClock.Instance != null ? GameClock.Instance.Wallet : 0;
-        int cost = EffectivePrice;
-        if (wallet < cost)
-        {
-            ShopPurchaseDialog.ShowMessage("余额不足\n购买「" + Name + "」需要 " + cost + " 元\n当前钱包：" + wallet + " 元");
-            return;
-        }
-        ShopPurchaseDialog.ShowConfirm(Name, cost, Purchase);
+        ShopDetailPanel.Show(this);   // 打开商品详情（图标/名称/售价/介绍 + 购买）
     }
 
-    void Purchase()
+    /// <summary>购买：扣款并把物件设为 itemLevel；余额不足返回 false</summary>
+    public bool TryPurchase()
     {
         int cost = EffectivePrice;
         if (GameClock.Instance == null || !GameClock.Instance.TrySpend(cost))
         {
-            ShopPurchaseDialog.ShowMessage("余额不足，购买失败");
-            return;
+            ShopPurchaseDialog.ShowMessage("余额不足\n购买「" + Name + "」需要 " + cost + " 元\n当前钱包：" +
+                (GameClock.Instance != null ? GameClock.Instance.Wallet : 0) + " 元");
+            return false;
         }
 
         MachineLevel ml = MachineLevel.Get(itemId);
@@ -111,6 +109,7 @@ public class ShopItem : MonoBehaviour
 
         RefreshAll();
         Debug.Log($"[ShopItem] 购买成功：{Name} → {itemLevel} 级，花费 {cost} 元");
+        return true;
     }
 
     Text FindTextByKeywords(params string[] keywords)

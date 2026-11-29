@@ -19,6 +19,11 @@ public class BgmController : MonoBehaviour
     AudioSource src;
     int currentPeriod = -1;   // -1 未定，0 停，1 白天，2 夜晚
 
+    public static BgmController Instance { get; private set; }
+    public bool MusicEnabled { get; private set; } = true;
+
+    const string PrefKey = "bgm_enabled";
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void AutoAttach()
     {
@@ -29,6 +34,9 @@ public class BgmController : MonoBehaviour
 
     void Awake()
     {
+        Instance = this;
+        MusicEnabled = PlayerPrefs.GetInt(PrefKey, 1) == 1;
+
         if (dayClip == null) dayClip = Resources.Load<AudioClip>("Audio/BGM/day_loop");
         if (nightClip == null) nightClip = Resources.Load<AudioClip>("Audio/BGM/night_loop");
 
@@ -38,6 +46,21 @@ public class BgmController : MonoBehaviour
         src.playOnAwake = false;
         src.spatialBlend = 0f;
         src.volume = volume;
+        src.mute = !MusicEnabled;
+    }
+
+    /// <summary>设置界面开关音乐</summary>
+    public void SetMusicEnabled(bool enabled)
+    {
+        MusicEnabled = enabled;
+        PlayerPrefs.SetInt(PrefKey, enabled ? 1 : 0);
+        PlayerPrefs.Save();
+        if (src != null) src.mute = !enabled;
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
     }
 
     void Update()

@@ -117,6 +117,9 @@
 - 2026-11-28 音频：day/night WAV + BgmController 按时段切换
 - 2026-11-28 广告位：IAdService + MockAdService；打烊「看广告双倍领取」
 - 2026-11-28 中文字体：NotoSansSC + UIFont/ChineseFontFixer；面板运行时 ApplyAll
+- 2026-11-29 难度：CustomerSpawner 按 ShopPriceTable.Progress 分五档（间隔/单波上限）+ 9-10 点×1.5、12-14 点×0.7、14-15 点×0.9
+- 2026-11-29 商店：价格表改 `ID|等级|售价|名称|图标|介绍`；ShopDetailPanel 打开「商品详情」预制件；牛奶升级 I/II（200/300，注入 2000/5000ml）
+- 2026-11-29 设置：短滑块开关 BGM（BgmController.SetMusicEnabled，PlayerPrefs 保存）
 - 2026-11-29 合规：关闭 Unity 云服务（UnityConnectSettings 全关 + 移除 unityanalytics 模块），新增菜单「奶茶店/工具/关闭 Unity 云服务」
 - 2026-11-28 构建：BuildScript 增加 WebGL 构建入口
 - 2026-11-09 玩法：商店购买、摇杆位置自定义、冰格等级解锁、尺寸测量与升级换模缩放

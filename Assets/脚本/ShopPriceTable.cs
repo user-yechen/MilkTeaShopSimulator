@@ -2,21 +2,30 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 价格表读取（每次游戏运行前读一次）：
-/// 启动时（BeforeSceneLoad，早于场景物体 Awake）读 Resources/价格表.txt，
-/// 格式「物件ID,等级,价格」（# 注释，等级可省默认 1，中英文逗号均可）。
-/// ShopItem 用 GetPrice(itemId, itemLevel, fallback) 查价；查不到用 Inspector 里的 price 兜底。
-/// 注意：txt 必须在 Resources 下，否则打包后读不到（经验 21）。
+/// 价格/商品表读取（启动时读一次）：
+/// 读 Resources/价格表.txt，格式「物件ID|等级|售价|名称|图标路径|介绍」；
+/// 兼容旧格式「物件ID,等级,价格」。
+/// ShopItem 用 GetEntry 取价格/名称/图标/介绍；难度系统用 TotalPoints / CurrentPoints。
+/// 注意：txt 必须在 Resources 下，否则打包后读不到。
 /// </summary>
 public static class ShopPriceTable
 {
-    static readonly Dictionary<string, int> prices = new Dictionary<string, int>();
+    public struct Entry
+    {
+        public string id;
+        public int level;
+        public int price;
+        public string name;
+        public string icon;
+        public string description;
+    }
+
+    static readonly Dictionary<string, Entry> entries = new Dictionary<string, Entry>();
     static bool loaded;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void AutoLoad() => Load();
 
-    /// <summary>读取并解析价格表；重复调用只生效一次</summary>
     public static void Load()
     {
         if (loaded) return;
@@ -35,50 +44,95 @@ public static class ShopPriceTable
             string line = rawLine.Trim();
             if (line.Length == 0 || line.StartsWith("#")) continue;
 
-            string[] parts = line.Split(',', '，');
-            if (parts.Length < 2)
-            {
-                Debug.LogWarning("[ShopPriceTable] 跳过无法解析的行：" + line);
-                continue;
-            }
+            Entry e = new Entry();
 
-            string id = parts[0].Trim();
-            int level = 1;
-            string pricePart;
-            if (parts.Length >= 3 && int.TryParse(parts[1].Trim(), out int lv))
+            if (line.Contains("|"))
             {
-                level = lv;
-                pricePart = parts[2];
+                string[] p = line.Split('|');
+                if (p.Length < 3) { Warn(line); continue; }
+                e.id = p[0].Trim();
+                if (!int.TryParse(p[1].Trim(), out e.level)) { Warn(line); continue; }
+                if (!int.TryParse(p[2].Trim(), out e.price)) { Warn(line); continue; }
+                e.name = p.Length > 3 ? p[3].Trim() : e.id;
+                e.icon = p.Length > 4 ? p[4].Trim() : "";
+                e.description = p.Length > 5 ? p[5].Trim() : "";
             }
             else
             {
-                pricePart = parts[1];   // 只有「ID,价格」两段
+                string[] p = line.Split(',', '，');
+                if (p.Length < 2) { Warn(line); continue; }
+                e.id = p[0].Trim();
+                if (p.Length >= 3 && int.TryParse(p[1].Trim(), out int lv))
+                {
+                    e.level = lv;
+                    if (!int.TryParse(p[2].Trim(), out e.price)) { Warn(line); continue; }
+                }
+                else
+                {
+                    e.level = 1;
+                    if (!int.TryParse(p[1].Trim(), out e.price)) { Warn(line); continue; }
+                }
+                e.name = e.id;
+                e.icon = "";
+                e.description = "";
             }
 
-            if (!int.TryParse(pricePart.Trim(), out int price))
-            {
-                Debug.LogWarning("[ShopPriceTable] 价格不是数字，跳过：" + line);
-                continue;
-            }
-
-            prices[Key(id, level)] = price;
+            if (string.IsNullOrEmpty(e.id) || e.level < 1) { Warn(line); continue; }
+            entries[Key(e.id, e.level)] = e;
             count++;
         }
-        Debug.Log($"[ShopPriceTable] 已读取 {count} 条价格");
+
+        Debug.Log($"[ShopPriceTable] 已读取 {count} 条商品");
     }
 
-    /// <summary>查价格；表里没有则返回 fallback</summary>
-    public static int GetPrice(string id, int level, int fallback)
+    static void Warn(string line) => Debug.LogWarning("[ShopPriceTable] 跳过无法解析的行：" + line);
+
+    /// <summary>取条目；没有则用 fallback 价格 + 空名称/图标/介绍</summary>
+    public static Entry GetEntry(string id, int level, int fallbackPrice)
     {
         Load();
-        return id != null && prices.TryGetValue(Key(id, Mathf.Max(1, level)), out int p) ? p : fallback;
+        if (id != null && entries.TryGetValue(Key(id, Mathf.Max(1, level)), out Entry e))
+            return e;
+
+        return new Entry { id = id, level = level, price = fallbackPrice, name = id, icon = "", description = "" };
     }
 
-    /// <summary>表里是否有该条目</summary>
+    public static int GetPrice(string id, int level, int fallback)
+        => GetEntry(id, level, fallback).price;
+
     public static bool Has(string id, int level)
     {
         Load();
-        return id != null && prices.ContainsKey(Key(id, Mathf.Max(1, level)));
+        return id != null && entries.ContainsKey(Key(id, Mathf.Max(1, level)));
+    }
+
+    /// <summary>商店里可购买的升级点总数（表里所有条目数）</summary>
+    public static int TotalPoints
+    {
+        get { Load(); return entries.Count; }
+    }
+
+    /// <summary>当前已购买的升级点数（已拥有条目数）</summary>
+    public static int CurrentPoints
+    {
+        get
+        {
+            Load();
+            int n = 0;
+            foreach (Entry e in entries.Values)
+                if (GameTimeStore.GetMachineLevel(e.id, 1) >= e.level) n++;
+            return n;
+        }
+    }
+
+    /// <summary>当前升级进度 0~1</summary>
+    public static float Progress
+    {
+        get
+        {
+            int total = TotalPoints;
+            return total <= 0 ? 0f : Mathf.Clamp01((float)CurrentPoints / total);
+        }
     }
 
     static string Key(string id, int level) => id + "@" + level;

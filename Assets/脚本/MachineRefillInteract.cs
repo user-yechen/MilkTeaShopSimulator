@@ -89,7 +89,16 @@ public class MachineRefillInteract : MonoBehaviour
     {
         if (provider == null || machine == null) return;
 
-        float added = machine.AddFluid(provider.fluidName, provider.mlPerUnit);   // 超上限自动截断，多出不返还
+        // 牛奶升级：I=2000ml，II=5000ml；其他流体仍按物品自带 ml
+        float amount = provider.mlPerUnit;
+        if (provider.fluidName == "牛奶")
+        {
+            int milkLv = GameTimeStore.GetMachineLevel("牛奶升级", 1);
+            if (milkLv >= 3) amount = 5000f;
+            else if (milkLv >= 2) amount = 2000f;
+        }
+
+        float added = machine.AddFluid(provider.fluidName, amount);   // 超上限自动截断，多出不返还
 
         // 手上物品消失
         GameObject held = ShelfInteract.HeldItem;
