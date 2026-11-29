@@ -82,12 +82,16 @@ public class ShopManager : MonoBehaviour
         }
     }
 
+    /// <summary>完成一笔订单时触发（顾客取走奶茶）</summary>
+    public static event System.Action OnOrderCompleted;
+
     /// <summary>顾客拿到奶茶后结算：固定收入 + 随机小费</summary>
     public void CompleteOrder()
     {
         if (DayEnded) return;
         Revenue += basePay + Random.Range(minTip, maxTip + 1);
         RefreshStatLabels();
+        OnOrderCompleted?.Invoke();
     }
 
     void EndDay()
