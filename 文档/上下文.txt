@@ -1,70 +1,56 @@
 ================================================================
   奶茶店项目 —— 上下文（状态与记忆）
-  只记录：当前状态、待办、经验教训、变更记录、文档入口
-  规范 / 数值 / 接口 / 风格一律在 文档/，本文不再复制
-  每次新对话先读本文件，再按需打开对应文档
-  启动协议在 AGENTS.md（DSH 首次请求自动注入，含本文件与文档地图）
+  只记：当前状态 / 待办 / 经验教训 / 里程碑
+  数值→数据手册　接口→脚本接口　风格→美术风格　文档地图→00-文档导航.md
+  启动协议见 AGENTS.md；本文不复制任何规范
 ================================================================
 
-【项目元信息】
-- Unity 2022.3.56f1c1，Windows，PowerShell 5；项目路径 D:\UnityProject\milktea
-  （早期文档写「d:\UnityProject\奶茶店」，实际目录名是 milktea）
-- 主场景：Assets/Scenes/奶茶店.unity（YAML 文本，中文以 \uXXXX 存储）
-- 出包：包名 com.yechen.milktea / 版本 0.1.0；菜单「奶茶店/构建/Android APK」
-  或命令行 -executeMethod BuildScript.BuildAndroid（参数见《数据手册》§9）
-- 仓库：https://github.com/user-yechen/MilkTeaShopSimulator
-  （GitHub HTTPS 直连不稳，本机用 SSH over 443，密钥在 C:\git-ssh）
-- 编译验证：csc 引用组合与 netcorerun 路径见《数据手册》附录 B
+【元信息】
+- Unity 2022.3.56f1c1，Windows；项目根 D:\UnityProject\milktea
+- 主场景 Assets/Scenes/奶茶店.unity（读它之前先看经验 1）
+- 包名 com.yechen.milktea / 版本 0.1.0；出包菜单「奶茶店/构建/Android APK」，
+  命令行 -executeMethod BuildScript.BuildAndroid，WebGL 入口同菜单
+- 仓库 github.com/user-yechen/MilkTeaShopSimulator
+  （HTTPS 直连不稳，本机走 SSH over 443，密钥在 C:\git-ssh）
 - 本机工具：Blender 5.2.1（D:\Blender）、TripoSR venv（D:\Tools\triposr-env）
+- 编译验证（csc 引用组合 + netcorerun 路径）：《数据手册》附录 B
 
-【文档地图】
-| 要查什么 | 看哪 |
-|---|---|
-| 所有文档入口 | 文档/00-文档导航.md |
-| 数值 / 坐标 / 尺寸 / 存档 / 构建 / 性能 | 文档/03-数据/数据手册.md |
-| 类与方法签名 / 调用链 / 影响面 / 实现坑 | 文档/03-数据/脚本接口.md |
-| 风格 / 色板 / 面数预算 / UI 规范 | 文档/02-规范/美术风格.md |
-| 美术怎么生产 / Agent 怎么分工 | 文档/02-规范/美术产线方案.md、文档/06-Agents/2D美术Agent.md、文档/06-Agents/3转2图标Agent.md |
-| 3D 模型生产（Tripo 2D→3D） | 文档/06-Agents/3D模型Agent.md |
-| 文案 / 文本表 / key 规范 | 文档/06-Agents/文案Agent.md、Assets/Resources/文案/文案表.csv |
-| 音乐 / BGM / 音频规范 | 文档/06-Agents/音乐Agent.md、Tools/Music/ |
-| 给 Agent 的参考素材 | 训练素材/README.md（音乐 / 文案 / 图像） |
-| AI 生成的 2D 资产 / ComfyUI | 训练成果/README.md、Tools/ComfyUI/ |
-| 3D 生成（Tripo 云 / 本地 TripoSR） | 文档/05-3D/3D资产管线-Tripo.md |
-| 物件摆放 / 穿模怎么解决 | 文档/02-规范/摆放与穿模规范.md |
-| 角色 / 流程 / 交接 / RACI | 文档/04-团队/团队架构.md |
-| 还差什么 / 排期 / 上线验收 | 文档/01-规划/产线缺口与待办清单.md |
+【最常查的三份】（其余全在 00-文档导航.md）
+- 数值 / 坐标 / 尺寸 / 存档 / 构建 / 性能 → 文档/03-数据/数据手册.md
+- 类与方法 / 调用链 / 影响面 / 脚本级坑 → 文档/03-数据/脚本接口.md（§8 是坑）
+- 风格 / 色板 / 面数预算 / UI 规范 → 文档/02-规范/美术风格.md
 
-【当前状态（2026-11-28）】
-- 可玩垂直切片：路人进店 → 点单 → 取杯 → 注液 → 加热/加冰 → 上台 → 交付 → 营收
-  → 16:00 打烊结算 → 次日；单场景多顾客（队列≤5），能跑通完整一天。
-- 已落地：存档（天数/钱包/机器等级）、商店购买、冰格 2 级解锁、一键出包、Git 仓库与 LFS。
-- 内容量：15 个低模、18 张贴图、6 个 UI 面板入口；饮品只有「牛奶」1 种液体。
-- 未落地：温度/配料/盖料订单、顾客排队与耐心、评价、升级换模接线、音频、新手引导。
+【当前状态（2026-11-29）】
+- 可玩垂直切片：进店 → 点单 → 取杯 → 注液 → 加热/加冰 → 上台 → 交付 → 营收
+  → 16:00 打烊结算 → 次日；单场景、队列 ≤5，能跑通完整一天。
+- 已落地：存档（天数/钱包/等级）、商店购买 + 商品详情面板、冰格 2 级解锁、
+  Android / WebGL 一键出包、Git + LFS。
+- 今日（11-29）：客流五档动态难度 + 三个时段系数；价格表改 6 列
+  （ID|等级|售价|名称|图标|介绍）；牛奶升级 I/II（注入 2000/5000ml）；
+  BGM 开关短滑块；关闭 Unity 云服务 —— 编译通过，待 Unity 内验证。
+- 内容量：15 低模 / 18 贴图 / 6 个 UI 面板；饮品仍只有「牛奶」1 种液体。
+- 未落地：温度/配料/盖料订单、顾客耐心与超时离店、评价、升级换模接线、
+  新手引导、SFX（音频只做到 BGM）。
 
-【今日归档（2026-11-28）】
-- 详见 文档/08-日志/2026-11-28.md（前制作台升级、顾客系统、音频、广告位、中文字体）
-- 下一步：Android 回归测试、订单扩展、商店条目、前制作台 3 级价格
-
-【当前待做 / 已知问题】
-- 场景若未保存：出料口节点、「商店」按钮需 Ctrl+S 落盘（未保存时按名查找会失败）
-- 几何隐患（未改）：杯网格 Y 翻转，液体从杯口端向杯底生长、半径方向与杯壁相反；
-  要改需从 cupMaxY 向下生成，或给液体整体加 Y 翻转
-- 日期牌动画待 Play 验证（进新一天/重进游戏展开 3 秒收回）
-- 待 Unity 验证：TeaMachine/HeaterMachine 是否挂到正确设备、杯子手持/上机 X 180°、
-  杯架堆叠是否嵌地板（每容器只有第 0 个子物体是真杯）
-- 存档验证：退出重进恢复天数/钟点；16:00 打烊后重进回当天 8:00；删档可从第 1 天重测
-- PourFluid 参数（颜色/粗细/duration/gravity）可能还要调
+【已知问题 / 验证债】
+- 几何（未改）：杯网格 Y 翻转 —— 液体从杯口端向杯底生长、半径方向与杯壁相反；
+  修法：从 cupMaxY 向下生成，或给液体整体加 Y 翻转。
 - 隐患（未改）：CupInteract.OnInject/OnHeat 在 PlaceCup 失败时也会把 heldCup 置空；
-  可见性已挡，若出现「杯卡手/消失」再把 PlaceCup 改成返回成功标志
-- 商店升级：购买已接通（ShopItem → TrySpend → SetLevel），但**换模型 UpgradeReplace 未接线**；
-  新预制件需自带 IceTray/MachineLevel/Animator/碰撞箱
-- machinePanelPrefab 需在 Main Camera 的 CupInteract 上拖入 预制件/奶茶机交互界面.prefab
-- 商店界面 Content 还是空的，商品条目待填
-- 摆放/穿模：Socket 组件、吸附/校验菜单、自检已实现；**场景还没补 Socket**，
-  下一步给奶茶机/加热机/前台/货架加挂点并接 PlacementService（见《摆放与穿模规范》§8）
+  可见性已挡，若出现「杯卡手/消失」再把 PlaceCup 改成返回成功标志。
+- 商店升级：ShopItem → TrySpend → SetLevel 已接通，但 UpgradeReplace 换模型未接线；
+  新预制件需自带 IceTray / MachineLevel / Animator / 碰撞箱。
+- 摆放：Socket / 吸附 / 自检已实现，场景还没补 Socket；给奶茶机/加热机/前台/货架
+  加挂点后接 PlacementService（见《摆放与穿模规范》§8）。
+- machinePanelPrefab 未拖：Main Camera 的 CupInteract 上需挂 预制件/奶茶机交互界面.prefab。
+- 待 Unity 内验证（11-29 批次）：五档边界（0/20/40/60/80/100%）与时段系数是否出现
+  小于 1s 的生成间隔、商品详情面板「售价」文本是否被正确赋值、牛奶升级后容量显示。
+- 待 Unity 内验证（11-28 遗留）：TeaMachine / HeaterMachine 是否挂到正确设备、
+  杯子手持/上机 X 180°、杯架堆叠是否嵌地板（每容器只有第 0 个子物体是真杯）、
+  日期牌进新一天/重进游戏展开 3 秒收回。
+- 待验证：存档退出重进恢复天数/钟点；16:00 打烊后重进回当天 8:00；删档可从第 1 天重测。
+- 待调：PourFluid 参数（颜色 / 粗细 / duration / gravity）。
 
-【历史经验教训】
+【历史经验教训】（编号沿用，代码注释有引用，勿重排）
 1. 场景中文 YAML 存 \uXXXX，grep 搜不到，要 python unicode_escape 解码
 2. ApplyScaleTool 累积变换用 Matrix4x4，别 Quaternion+Vector3 分开（非均匀缩放×旋转不可交换）
 3. BoxCollider 无法表示旋转，近似用三轴向量长度换算 size
@@ -82,52 +68,20 @@
 15. 液面/包围盒：Renderer.bounds 是世界 AABB，旋转会膨胀 → 用网格本地包围盒角点换算
 16. 手动微调的液体参数要反算：Y 缩放 sy→高×sy 斜率÷sy；位置写死绝对值，别用 cupMinY 推算
 17. 打包后洋红=运行时缺材质/Shader：资源别写 #if UNITY_EDITOR；未引用又不在 Resources 的不进包；
-   拿不到材质宁可不赋值也别赋 null
+    拿不到材质宁可不赋值也别赋 null
 18. UGUI：anchor(0.5,1) 时 anchoredPosition +y 会出屏；可见性以 Game 视图/Canvas 尺寸算
 19. 预制件变体不能手填 100100000 当根 GameObject 引用（会解析成 PrefabInstance，Instantiate 抛异常）
 20. AutoAttach 必须用直接子节点特征；否则机器从父级移出后会挂错对象（TeaMachine 挂到加热机 → 不出液）
 
 > 与具体脚本强相关的坑（AddComponent 顺序、同名「金额」、出料口自动创建、杯架 Y 镜像、
-> 按钮统一入口等）已迁到《脚本接口》第 8 节，本文不再重复。
+> 按钮统一入口等）在《脚本接口》§8，本文不重复。
+> 编号有空洞（代码注释里出现过「经验 23」），以本表内容为准，不要按编号反查。
 
-【变更记录（最近）】
-- 2026-11-27 工程：git + GitHub + LFS；主场景加入 Build Settings；包名/版本正式化；
-  新增 BuildScript 一键出包（见《数据手册》§9）
-- 2026-11-27 美术：扫描现有资产，产出《美术风格》《美术产线方案》《2D美术Agent》；
-  新增图标生成与减面工具（Tools/Art2D、Tools/3D）
-- 2026-11-27 文档：新增《脚本接口》《数据手册》《团队架构》《文档导航》《摆放与穿模规范》
-- 2026-11-27 摆放：Socket/Mountable/PlacementService + 吸附/校验菜单 + 自检 8 项全过；
-  场景搭建改为吸附生成（地板共享边、墙贴边下沉 1cm）；编辑器菜单收敛为 5 组，低频工具进「归档」
-- 2026-11-27 3D：本地 TripoSR 跑通（CPU 约 15 s/个，只出白模），详见《3D资产管线》§7；
-  二次测试（金币/货架/奶茶机）结论：只适合圆润单件，设备与薄结构不可用，成果在 `模型测试/`；
-  已切 GPU：torch 2.14.1+cu126（SJTU 镜像装轮子），256 分辨率约 6.8 s/个，比 CPU 快一倍
-- 2026-11-27 文案：文案 Agent + CSV 文案表 + GText 运行时 + TextImportTool 校验/生成 Key
-- 2026-11-27 音乐：新增音乐 Agent（钢琴/Pad/木吉他/鼓）+ Tools/Music/make_bgm.py 生成 MIDI；
-  已出 day_loop / night_loop 两首 16 小节循环，待 DAW 挂音源试听混音
-- 2026-11-27 训练素材：新建 训练素材/{音乐,文案,图像} + 归纳模板 + scan_materials.py；
-  素材给对应 Agent 学习，归纳写回各目录 归纳.md，媒体文件不入 git
-- 2026-11-27 训练成果：新建 训练成果/图像/{设备,UI,图标}；接入本地 ComfyUI（8188），
-  Tools/ComfyUI/generate.py 支持文生图与图生图；已出加热机概念图 3 版
-- 2026-11-28 前制作台：MachineLevelVisualSwitcher 按等级只显示 lv1/lv2/lv3（AutoAttach）
-- 2026-11-28 冰块：IceTray 改克数（6000g/200g/四阶段），2 级解锁并提示剩余；
-  冰堆 GLB 三档 + 「创建冰块生成点」菜单
-- 2026-11-28 顾客：CustomerSpawner（1–5 人/1–20s，总量 10、队列 5）+ CustomerAgent；
-  排队 -X 间距 1m 面朝 +X；接待按钮；取餐先来后到、取完回刷新点
-- 2026-11-28 取餐修复：CounterCupInfo；TakeFor 失败重试；奶茶机选液体后关面板
-- 2026-11-28 音频：day/night WAV + BgmController 按时段切换
-- 2026-11-28 广告位：IAdService + MockAdService；打烊「看广告双倍领取」
-- 2026-11-28 中文字体：NotoSansSC + UIFont/ChineseFontFixer；面板运行时 ApplyAll
-- 2026-11-29 难度：CustomerSpawner 按 ShopPriceTable.Progress 分五档（间隔/单波上限）+ 9-10 点×1.5、12-14 点×0.7、14-15 点×0.9
-- 2026-11-29 商店：价格表改 `ID|等级|售价|名称|图标|介绍`；ShopDetailPanel 打开「商品详情」预制件；牛奶升级 I/II（200/300，注入 2000/5000ml）
-- 2026-11-29 设置：短滑块开关 BGM（BgmController.SetMusicEnabled，PlayerPrefs 保存）
-- 2026-11-29 合规：关闭 Unity 云服务（UnityConnectSettings 全关 + 移除 unityanalytics 模块），新增菜单「奶茶店/工具/关闭 Unity 云服务」
-- 2026-11-28 构建：BuildScript 增加 WebGL 构建入口
-- 2026-11-09 玩法：商店购买、摇杆位置自定义、冰格等级解锁、尺寸测量与升级换模缩放
-- 历史细节看 git log 与各文档，不再堆在这里
-
-【迁移说明（2026-11-27 整理）】
-- 原「脚本功能索引（运行时/Editor）」→《脚本接口》正文与附录 7；脚本级坑 →《脚本接口》§8
-- 原「场景关键事实」中的坐标/尺寸 →《数据手册》§7；fileID/GUID/预制件 →《数据手册》附录 A
-- 原「构建与包体参数」→《数据手册》§9；csc 编译验证 →《数据手册》附录 B
-- 原「美术统计/色板」→《美术风格》；原「Editor 菜单清单」→《脚本接口》附录 7
-- 本文只保留：元信息、状态、待办、跨系统经验、变更记录
+【里程碑】（细节看 git log 与 文档/08-日志/）
+- 11-27 工程：git + LFS + GitHub、主场景进 Build Settings、包名/版本正式化、一键出包脚本
+- 11-27 产线：美术风格 + 产线方案；Art2D / 3D 工具；文案表 + GText；音乐 MIDI；
+  ComfyUI 文生图；TripoSR 评测（结论：只适合圆润单件，设备与薄结构不可用）
+- 11-28 玩法：顾客与取餐、冰块、前制作台分级换模、音频、广告位、中文字体
+  （详见 文档/08-日志/2026-11-28.md）
+- 11-29 难度 / 商店详情 / 牛奶升级 / 设置 / 合规（见上「当前状态」）
+- 11-09 及更早：商店购买、摇杆位置自定义、冰格解锁、尺寸测量与升级缩放
