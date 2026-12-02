@@ -27,7 +27,7 @@
 | 训练脚本 | `D:\Tools\sd-scripts` |
 | HF 缓存 | `%USERPROFILE%\.cache\huggingface\hub` |
 
-> ComfyUI 已移除，不再有 8188 服务。
+> 默认脚本走纯 diffusers；ComfyUI 作为可选 UI（inpaint / ControlNet / 节点）装在 `D:\AI\ComfyUI`。
 
 ## 2. 当前模型
 
@@ -121,11 +121,19 @@ cd D:\Tools\sd-scripts
 
 ---
 
-## 7. 与旧方案的区别
+## 7. 两条路径
 
-| 旧（已删除） | 现 |
-|---|---|
-| ComfyUI 服务 + HTTP 8188 | 纯 diffusers 进程内调用 |
-| `Tools/ComfyUI/generate.py` | `Tools/AI/generate.py` |
-| 模型在 `D:\ComfyUI\ShareModles` | `D:\Models` |
-| venv 在 ComfyUI 安装目录 | `D:\Tools\diffusers-env` |
+| 用途 | 工具 | 位置 |
+|---|---|---|
+| 脚本批量出图（文生图/图生图/LoRA） | 纯 diffusers | `Tools/AI/generate.py` |
+| 交互式 UI、inpaint、ControlNet、节点工作流 | ComfyUI（可选） | `D:\AI\ComfyUI`，端口 8188 |
+
+启动 ComfyUI：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools\AI\start_comfyui.ps1
+```
+
+- 共用同一套模型：`D:\Models`（通过 `D:\AI\ComfyUI\extra_model_paths.yaml` 挂载）
+- 共用同一个 Python 环境：`D:\Tools\diffusers-env`
+- 同样强制离线（tokenizer 走本地缓存）
