@@ -109,3 +109,22 @@ python sdxl_train_network.py `
 | HuggingFace 连接超时 | 训练脚本默认联网拉 tokenizer | 设 `HF_HUB_OFFLINE=1`、`TRANSFORMERS_OFFLINE=1` |
 | 模型名带中文目录 | ComfyUI 返回的 `ckpt_name` 含子目录 | 用 `--checkpoint` 短名，脚本会唯一匹配 |
 | 生成的飞机像人/虫 | 底模是人物向 | 换载具底模（需用户确认下载） |
+
+---
+
+## 6. 绕过 ComfyUI 服务
+
+| 方式 | 脚本 | 说明 |
+|---|---|---|
+| HTTP 调 ComfyUI | `generate.py` | 功能全：LoRA、img2img、inpaint、放大 |
+| **进程内直接调用** | `generate_local.py` | 不起服务、不占端口：`import comfy.*` 直接加载/采样 |
+| 纯 diffusers（无 ComfyUI） | 暂无 | 需要本地 SDXL base 的 config/tokenizer 目录；当前缓存只有 CLIP-L / bigG 的 tokenizer，缺 SDXL base config，需补一次性小文件后才能用 |
+
+`generate_local.py` 已实测可在**离线**下出图（768×768 / 6 步约 11 秒，含模型加载）。
+
+## 7. tokenizer 离线状态
+
+- **训练（sd-scripts）**：显式 `HF_HUB_OFFLINE=1` + `TRANSFORMERS_OFFLINE=1`，从 `%USERPROFILE%\.cache\huggingface\hub` 读 CLIP tokenizer，已验证可离线训练
+- **ComfyUI**：`start_comfyui.ps1` 已默认加这两个环境变量，生成时不再联网
+- 本地已有：`openai/clip-vit-large-patch14`、`laion/CLIP-ViT-bigG-14`（tokenizer 文件齐全）
+- 缺：`stabilityai/stable-diffusion-xl-base-1.0` 的 config（只有走纯 diffusers 才需要）
