@@ -67,12 +67,31 @@ def list_models():
     print("\n模型目录：" + MODELS)
 
 
+def prepare_lora(path, squeeze=False):
+    """SDXL 的 diffusers 需要把 1x1 conv 压成 linear；SD1.5 保持原样。"""
+    if not squeeze:
+        return path
+    from safetensors.torch import load_file, save_file
+    sd = load_file(path)
+    changed = False
+    for k, v in list(sd.items()):
+        if v.ndim == 4 and v.shape[-1] == 1 and v.shape[-2] == 1:
+            sd[k] = v.squeeze(-1).squeeze(-1)
+            changed = True
+    if not changed:
+        return path
+    out = path + ".linear.safetensors"
+    save_file(sd, out)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--prompt", default="")
     ap.add_argument("--negative", default="text, watermark, logo, low quality, blurry, extra objects")
     ap.add_argument("--out", default="")
     ap.add_argument("--checkpoint", default="")
+    ap.add_argument("--arch", default="auto", choices=["auto", "sdxl", "sd15"])
     ap.add_argument("--lora", action="append", default=[], help="名字:权重，可重复")
     ap.add_argument("--init-image", default="")
     ap.add_argument("--denoise", type=float, default=0.6)
@@ -92,32 +111,65 @@ def main():
 
     ckpt = resolve(args.checkpoint, scan("checkpoints"), "底模")
 
-    from diffusers import StableDiffusionXLPipeline, StableDiffusionXLImg2ImgPipeline
+    from diffusers import (StableDiffusionXLPipeline, StableDiffusionXLImg2ImgPipeline,
+                           StableDiffusionPipeline, StableDiffusionImg2ImgPipeline)
 
     print("loading", short(ckpt), flush=True)
     t0 = time.time()
-    pipe = StableDiffusionXLPipeline.from_single_file(
-        ckpt, torch_dtype=torch.float16, local_files_only=True, use_safetensors=True)
+    kind = args.arch
+    if kind in ("auto", "sdxl"):
+        try:
+            pipe = StableDiffusionXLPipeline.from_single_file(
+                ckpt, torch_dtype=torch.float16, local_files_only=True, use_safetensors=True)
+            kind = "sdxl"
+        except Exception as e:
+            if args.arch == "sdxl":
+                raise
+            print("SDXL 加载失败，改试 SD1.5：", e, flush=True)
+            kind = "sd15"
+
+    if kind == "sd15":
+        pipe = StableDiffusionPipeline.from_single_file(
+            ckpt, torch_dtype=torch.float16, local_files_only=True, use_safetensors=True,
+            safety_checker=None, requires_safety_checker=False)
+        print("arch: sd15", flush=True)
+    else:
+        print("arch: sdxl", flush=True)
+
     pipe.enable_model_cpu_offload()
     pipe.vae.enable_slicing()
 
     # LoRA（本地文件）
     loras = []
     for spec in args.lora:
-        name, _, weight = spec.partition(":")
+        name, weight = spec, ""
+        # 支持 Windows 绝对路径：只在最后一个冒号且后面是数字时拆权重
+        if ":" in spec:
+            head, tail = spec.rsplit(":", 1)
+            try:
+                float(tail)
+                name, weight = head, tail
+            except ValueError:
+                pass
         path = resolve(name, scan("loras"), "LoRA")
         loras.append((path, float(weight) if weight else 0.8))
         print("lora", short(path), loras[-1][1], flush=True)
     if loras:
-        pipe.load_lora_weights([p for p, _ in loras], adapter_name="local")
-        pipe.set_adapters(["local"], adapter_weights=[w for _, w in loras])
+        names, weights = [], []
+        for i, (path, w) in enumerate(loras):
+            adapter = f"lora{i}"
+            pipe.load_lora_weights(prepare_lora(path, kind == "sdxl"), adapter_name=adapter)
+            names.append(adapter)
+            weights.append(w)
+        pipe.set_adapters(names, adapter_weights=weights)
 
     gen = torch.Generator("cuda").manual_seed(args.seed)
     start = time.time()
 
     if args.init_image:
         init = Image.open(args.init_image).convert("RGB").resize((args.width, args.height), Image.LANCZOS)
-        img2img = StableDiffusionXLImg2ImgPipeline(**pipe.components)
+        Img2Img = StableDiffusionXLImg2ImgPipeline if kind == "sdxl" else StableDiffusionImg2ImgPipeline
+        img2img = Img2Img(**pipe.components)
         result = img2img(
             prompt=args.prompt, negative_prompt=args.negative, image=init,
             strength=args.denoise, num_inference_steps=args.steps,
