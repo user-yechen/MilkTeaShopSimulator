@@ -1,0 +1,10 @@
+checkpoint: checkpoints/角色动漫插画融合模型The WonderMix（Checkpoint大模型）网盘免费下载/theIWondermix_v7.safetensors
+lora: []
+prompt: anime illustration, 1girl, petite loli, white cat ears, fluffy white hair, long hair, red eyes, cat tail, cute expression, white and pale blue frilled dress, soft cel shading, detailed eyes, clean line art, bright high-key lighting, pastel blue stage lights, bokeh, upper body, looking at viewer, masterpiece, best quality
+negative: blue eyes, human ears, extra ears, text, watermark, low quality, bad anatomy, dark background, realistic, 3d, multiple girls
+size: 1024x1024
+steps: 28
+cfg: 6.5
+seed: 102
+init: 
+denoise: 0.6
