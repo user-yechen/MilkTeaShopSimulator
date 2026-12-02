@@ -1,7 +1,7 @@
 # 训练成果
 
 > AI 生成的 2D 资产成品库。和 `训练素材/` 同级：素材进、成品出。
-> 生成工具：本地 **ComfyUI**（`D:\ComfyUI`），通过 `Tools/ComfyUI/generate.py` 调用。
+> 生成工具：本地 **纯 diffusers**（`D:\Tools\diffusers-env`），通过 `Tools/AI/generate.py` 调用；模型在 `D:\Models`。
 
 ---
 
