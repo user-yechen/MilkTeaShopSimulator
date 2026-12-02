@@ -1,9 +1,12 @@
 # -*- coding: utf-8 -*-
 """调用本地 ComfyUI 的 /prompt API 生成图片，保存到项目并写同名 .txt 记录参数。
 
+模型优先使用 D:\\ComfyUI\\ShareModles 里已部署的模型；不做任何联网下载。
+
 用法：
-  python Tools/ComfyUI/generate.py --prompt "..." --out 训练成果/图像/设备/x.png
   python Tools/ComfyUI/generate.py --list
+  python Tools/ComfyUI/generate.py --prompt "..." --checkpoint WonderMix --out 训练成果/图像/设备/x.png
+  python Tools/ComfyUI/generate.py --prompt "..." --lora "mychar:0.8" --out ...
 """
 import argparse
 import json
@@ -28,9 +31,56 @@ def api(path, data=None):
         return json.loads(r.read().decode("utf-8"))
 
 
+def get_choices(node, field):
+    try:
+        info = api("/object_info/" + node)
+        return list(info[node]["input"]["required"][field][0])
+    except Exception:
+        return []
+
+
 def list_checkpoints():
-    info = api("/object_info/CheckpointLoaderSimple")
-    return info["CheckpointLoaderSimple"]["input"]["required"]["ckpt_name"][0]
+    return get_choices("CheckpointLoaderSimple", "ckpt_name")
+
+
+def _clean(items):
+    # ComfyUI 没装某类模型时可能返回 "COMBO" 这种占位字符串，滤掉
+    if isinstance(items, str):
+        return []
+    return [x for x in items if isinstance(x, str) and len(x) > 1]
+
+
+def list_models():
+    groups = [
+        ("Checkpoints（底模）", get_choices("CheckpointLoaderSimple", "ckpt_name")),
+        ("LoRA", get_choices("LoraLoader", "lora_name")),
+        ("ControlNet", get_choices("ControlNetLoader", "control_net_name")),
+        ("VAE", get_choices("VAELoader", "vae_name")),
+        ("Upscale", get_choices("UpscaleModelLoader", "model_name")),
+    ]
+    for title, items in groups:
+        items = _clean(items)
+        print("== " + title + " ==")
+        if not items:
+            print("  (空)")
+        for it in items:
+            print("  " + it)
+    print("\n模型目录：D:\\ComfyUI\\ShareModles")
+
+
+def resolve(name, choices, kind):
+    """支持完整名、路径、或唯一子串；避免每次都要复制超长中文路径。"""
+    if not name:
+        return choices[0] if choices else ""
+    if name in choices:
+        return name
+    low = name.lower()
+    matches = [c for c in choices if low in c.lower()]
+    if len(matches) == 1:
+        return matches[0]
+    if not matches:
+        raise SystemExit(f"找不到 {kind}「{name}」。可用：\n  " + "\n  ".join(choices))
+    raise SystemExit(f"{kind}「{name}」匹配到多个，请写完整一点：\n  " + "\n  ".join(matches))
 
 
 def upload_image(path):
@@ -70,6 +120,24 @@ def build_workflow(args):
         "7": {"class_type": "SaveImage",
               "inputs": {"filename_prefix": args.prefix, "images": ["6", 0]}},
     }
+
+    # 可选 LoRA 链：--lora "名字:0.8" 可重复
+    model_ref, clip_ref = ["1", 0], ["1", 1]
+    lora_names = get_choices("LoraLoader", "lora_name")
+    for i, spec in enumerate(args.lora or []):
+        name, _, weight = spec.partition(":")
+        w = float(weight) if weight else 0.8
+        resolved = resolve(name, lora_names, "LoRA")
+        node_id = str(20 + i)
+        wf[node_id] = {"class_type": "LoraLoader",
+                       "inputs": {"lora_name": resolved, "strength_model": w, "strength_clip": w,
+                                  "model": model_ref, "clip": clip_ref}}
+        model_ref, clip_ref = [node_id, 0], [node_id, 1]
+
+    wf["2"]["inputs"]["clip"] = clip_ref
+    wf["3"]["inputs"]["clip"] = clip_ref
+    wf["5"]["inputs"]["model"] = model_ref
+
     if getattr(args, "mask", ""):
         wf["10"] = {"class_type": "LoadImage", "inputs": {"image": args.init_image_name}}
         wf["11"] = {"class_type": "LoadImageMask",
@@ -92,6 +160,7 @@ def main():
     ap.add_argument("--negative", default="text, logo, watermark, blurry, low quality, extra objects, people, cluttered background")
     ap.add_argument("--out", default="")
     ap.add_argument("--checkpoint", default="")
+    ap.add_argument("--lora", action="append", default=[], help="名字:权重，可重复")
     ap.add_argument("--width", type=int, default=1024)
     ap.add_argument("--height", type=int, default=1024)
     ap.add_argument("--steps", type=int, default=28)
@@ -104,19 +173,20 @@ def main():
     ap.add_argument("--init-image", default="")
     ap.add_argument("--mask", default="")
     ap.add_argument("--denoise", type=float, default=1.0)
-    ap.add_argument("--list", action="store_true")
+    ap.add_argument("--list", action="store_true", help="列出本地已部署模型")
     args = ap.parse_args()
 
     if args.list:
-        for c in list_checkpoints():
-            print(c)
+        list_models()
         return
 
     if not args.prompt or not args.out:
         raise SystemExit("需要 --prompt 和 --out")
 
-    if not args.checkpoint:
-        args.checkpoint = list_checkpoints()[0]
+    ckpts = list_checkpoints()
+    if not ckpts:
+        raise SystemExit("ComfyUI 没有可用底模，检查 D:\\ComfyUI\\ShareModles\\checkpoints")
+    args.checkpoint = resolve(args.checkpoint, ckpts, "底模")
     if args.seed < 0:
         args.seed = random.randint(0, 2 ** 31 - 1)
 
@@ -163,9 +233,9 @@ def main():
     with open(out, "wb") as f:
         f.write(data)
 
-    meta = ("checkpoint: %s\nprompt: %s\nnegative: %s\nsize: %dx%d\nsteps: %d\ncfg: %s\nseed: %d\n"
+    meta = ("checkpoint: %s\nlora: %s\nprompt: %s\nnegative: %s\nsize: %dx%d\nsteps: %d\ncfg: %s\nseed: %d\n"
             "sampler: %s / %s\ncomfyui: %s\n" %
-            (args.checkpoint, args.prompt, args.negative, args.width, args.height,
+            (args.checkpoint, args.lora, args.prompt, args.negative, args.width, args.height,
              args.steps, args.cfg, args.seed, args.sampler, args.scheduler, SERVER))
     with open(os.path.splitext(out)[0] + ".txt", "w", encoding="utf-8") as f:
         f.write(meta)
